@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include "disco.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -38,6 +39,11 @@ void inicializar_disco(Disco *d, int disco_mb, int bloque_kb, MecanismoAsignacio
     d->archivos_creados = 0;
     d->archivos_eliminados = 0;
     d->archivos_activos = 0;
+
+    d->total_operaciones_acceso = 0;
+    d->total_accesos_disco = 0;
+
+    pthread_mutex_init(&d->mutex_disco, NULL);
 
     pthread_mutex_init(&d->mutex_disco, NULL);
 }
@@ -319,4 +325,67 @@ void imprimir_estado_archivo(const Disco *d, int id_archivo) {
             return;
         }
     }
+}
+
+ResultadoAcceso acceder_posicion_logica(Disco *d, int id_archivo, long long pos_logica_bytes) {
+    ResultadoAcceso res = {false, id_archivo, 0, pos_logica_bytes, -1, -1, 0};
+
+    const Archivo *arch = NULL;
+    for (int i = 0; i < d->num_archivos; i++) {
+        if (d->archivos[i].activo && d->archivos[i].id_archivo == id_archivo) {
+            arch = &d->archivos[i];
+            break;
+        }
+    }
+
+    if (!arch) return res;
+
+    long long tamano_bytes = (long long)arch->tamano_kb * 1024;
+    if (pos_logica_bytes < 0 || pos_logica_bytes >= tamano_bytes) {
+        return res;
+    }
+
+    res.tamano_archivo_kb = arch->tamano_kb;
+
+    if (d->mecanismo == CONTIGUA) {
+        long long bytes_bloque = (long long)d->bloque_kb * 1024;
+        int bloque_logico = (int)(pos_logica_bytes / bytes_bloque);
+        res.bloque_logico = bloque_logico;
+        res.bloque_fisico = arch->bloque_inicio + bloque_logico;
+        res.accesos_disco = 1;
+        res.exito = true;
+    } else if (d->mecanismo == ENLAZADA) {
+        long long bytes_utiles = ((long long)d->bloque_kb * 1024) - TAMANO_PUNTERO_BYTES;
+        int bloque_logico = (int)(pos_logica_bytes / bytes_utiles);
+        int actual = arch->bloque_inicio;
+        int accesos = 1;
+
+        for (int paso = 0; paso < bloque_logico && actual != -1; paso++) {
+            actual = d->bloques[actual].siguiente_bloque;
+            accesos++;
+        }
+
+        if (actual != -1) {
+            res.bloque_logico = bloque_logico;
+            res.bloque_fisico = actual;
+            res.accesos_disco = accesos;
+            res.exito = true;
+        }
+    } else if (d->mecanismo == INDEXADA) {
+        long long bytes_bloque = (long long)d->bloque_kb * 1024;
+        int bloque_logico = (int)(pos_logica_bytes / bytes_bloque);
+        if (bloque_logico < arch->bloques_datos) {
+            res.bloque_logico = bloque_logico;
+            res.bloque_fisico = arch->tabla_indice[bloque_logico];
+            res.accesos_disco = 2; // 1 lectura bloque indice + 1 lectura bloque datos
+            res.exito = true;
+        }
+    }
+
+    if (res.exito) {
+        d->total_operaciones_acceso++;
+        d->total_accesos_disco += res.accesos_disco;
+    }
+
+    return res;
 }

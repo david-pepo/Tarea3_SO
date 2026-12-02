@@ -32,6 +32,16 @@ typedef struct {
 } Archivo;
 
 typedef struct {
+    bool exito;
+    int id_archivo;
+    int tamano_archivo_kb;
+    long long posicion_logica_bytes;
+    int bloque_logico;
+    int bloque_fisico;
+    int accesos_disco;
+} ResultadoAcceso;
+
+typedef struct {
     int disco_mb;
     int bloque_kb;
     int total_bloques;
@@ -50,6 +60,9 @@ typedef struct {
     int archivos_eliminados;
     int archivos_activos;
 
+    long long total_operaciones_acceso;
+    long long total_accesos_disco;
+
     pthread_mutex_t mutex_disco;
 } Disco;
 
@@ -59,6 +72,7 @@ void liberar_disco(Disco *d);
 int crear_archivo(Disco *d, int tamano_kb);
 bool eliminar_archivo(Disco *d, int id_archivo);
 int obtener_archivo_aleatorio(const Disco *d, unsigned int *seed);
+ResultadoAcceso acceder_posicion_logica(Disco *d, int id_archivo, long long pos_logica_bytes);
 double calcular_fragmentacion_externa(const Disco *d);
 void imprimir_estado_archivo(const Disco *d, int id_archivo);
 

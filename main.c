@@ -46,6 +46,12 @@ int main(void) {
     imprimir_estado_archivo(&disco, f2);
     imprimir_estado_archivo(&disco, f3);
 
+    ResultadoAcceso acc = acceder_posicion_logica(&disco, f2, 13000);
+    if (acc.exito) {
+        printf("[ACCESO] Archivo #%d | Pos. logica: %lld B (Bloque logico %d) -> Bloque fisico: %d | Accesos: %d\n",
+               acc.id_archivo, acc.posicion_logica_bytes, acc.bloque_logico, acc.bloque_fisico, acc.accesos_disco);
+    }
+
     eliminar_archivo(&disco, f2);
     printf("[INFO] Eliminado Archivo #%d | Bloques libres: %d/%d | Frag. externa: %.2f%%\n",
            f2, disco.bloques_libres, disco.total_bloques, calcular_fragmentacion_externa(&disco));
