@@ -38,6 +38,18 @@ int main(void) {
     printf("\n[OK] Disco inicializado: %d MB divididos en %d bloques de %d KB.\n",
            disco.disco_mb, disco.total_bloques, disco.bloque_kb);
 
+    int f1 = crear_archivo(&disco, disco.min_archivo_kb);
+    int f2 = crear_archivo(&disco, disco.max_archivo_kb);
+    int f3 = crear_archivo(&disco, disco.min_archivo_kb);
+
+    imprimir_estado_archivo(&disco, f1);
+    imprimir_estado_archivo(&disco, f2);
+    imprimir_estado_archivo(&disco, f3);
+
+    eliminar_archivo(&disco, f2);
+    printf("[INFO] Eliminado Archivo #%d | Bloques libres: %d/%d | Frag. externa: %.2f%%\n",
+           f2, disco.bloques_libres, disco.total_bloques, calcular_fragmentacion_externa(&disco));
+
     liberar_disco(&disco);
     return 0;
 }
