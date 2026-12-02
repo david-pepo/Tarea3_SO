@@ -63,6 +63,7 @@ typedef struct {
     long long total_operaciones_acceso;
     long long total_accesos_disco;
 
+    bool simulacion_activa;
     pthread_mutex_t mutex_disco;
 } Disco;
 
@@ -72,8 +73,10 @@ void liberar_disco(Disco *d);
 int crear_archivo(Disco *d, int tamano_kb);
 bool eliminar_archivo(Disco *d, int id_archivo);
 int obtener_archivo_aleatorio(const Disco *d, unsigned int *seed);
+int obtener_tamano_archivo(const Disco *d, int id_archivo);
 ResultadoAcceso acceder_posicion_logica(Disco *d, int id_archivo, long long pos_logica_bytes);
 double calcular_fragmentacion_externa(const Disco *d);
 void imprimir_estado_archivo(const Disco *d, int id_archivo);
+void imprimir_estadisticas_finales(const Disco *d);
 
 #endif

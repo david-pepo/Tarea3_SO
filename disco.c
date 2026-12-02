@@ -44,8 +44,7 @@ void inicializar_disco(Disco *d, int disco_mb, int bloque_kb, MecanismoAsignacio
     d->total_accesos_disco = 0;
 
     pthread_mutex_init(&d->mutex_disco, NULL);
-
-    pthread_mutex_init(&d->mutex_disco, NULL);
+    d->simulacion_activa = true;
 }
 
 void liberar_disco(Disco *d) {
@@ -377,7 +376,7 @@ ResultadoAcceso acceder_posicion_logica(Disco *d, int id_archivo, long long pos_
         if (bloque_logico < arch->bloques_datos) {
             res.bloque_logico = bloque_logico;
             res.bloque_fisico = arch->tabla_indice[bloque_logico];
-            res.accesos_disco = 2; // 1 lectura bloque indice + 1 lectura bloque datos
+            res.accesos_disco = 2;
             res.exito = true;
         }
     }
@@ -388,4 +387,38 @@ ResultadoAcceso acceder_posicion_logica(Disco *d, int id_archivo, long long pos_
     }
 
     return res;
+}
+int obtener_tamano_archivo(const Disco *d, int id_archivo) {
+    for (int i = 0; i < d->num_archivos; i++) {
+        if (d->archivos[i].activo && d->archivos[i].id_archivo == id_archivo) {
+            return d->archivos[i].tamano_kb;
+        }
+    }
+    return -1;
+}
+
+void imprimir_estadisticas_finales(const Disco *d) {
+    int bloques_ocupados = d->total_bloques - d->bloques_libres;
+    double utilizacion = ((double)bloques_ocupados / (double)d->total_bloques) * 100.0;
+    double frag_externa = calcular_fragmentacion_externa(d);
+    double promedio_accesos = (d->total_operaciones_acceso > 0)
+        ? ((double)d->total_accesos_disco / (double)d->total_operaciones_acceso)
+        : 0.0;
+
+    const char *nombre_mec = (d->mecanismo == CONTIGUA) ? "Contigua" :
+                             (d->mecanismo == ENLAZADA) ? "Enlazada" : "Indexada";
+
+    printf("\n======================================================\n");
+    printf("          ESTADISTICAS FINALES DE SIMULACION          \n");
+    printf("======================================================\n");
+    printf("Mecanismo de asignacion : %s\n", nombre_mec);
+    printf("Utilizacion del disco   : %.2f%% (%d / %d bloques ocupados)\n",
+           utilizacion, bloques_ocupados, d->total_bloques);
+    printf("Archivos creados        : %d\n", d->archivos_creados);
+    printf("Archivos eliminados     : %d\n", d->archivos_eliminados);
+    printf("Archivos activos        : %d\n", d->archivos_activos);
+    printf("Fragmentacion externa   : %.2f%%\n", frag_externa);
+    printf("Busquedas realizadas    : %lld\n", d->total_operaciones_acceso);
+    printf("Promedio accesos/busq.  : %.2f accesos a disco\n", promedio_accesos);
+    printf("======================================================\n");
 }
