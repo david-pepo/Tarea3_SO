@@ -64,4 +64,8 @@ Al iniciar la ejecución, el programa solicita y valida por consola:
    * **Enlazada:** `bloque_logico + 1` accesos (recorrido secuencial de la lista desde `bloque_inicio`).
    * **Indexada:** `2` accesos (`1` lectura del bloque índice en disco + `1` lectura del bloque de datos).
 4. **Cálculo de Fragmentación Externa:** Se define como $\left(1 - \frac{\text{mayor hueco libre contiguo}}{\text{total de bloques libres}}\right) \times 100$. En los modos enlazado e indexado es `0.00%` al permitir bloques no contiguos.
-5. **Sincronización y Cierre Limpio:** Todas las operaciones sobre el disco están protegidas mediante exclusión mutua (`pthread_mutex_t`). Las esperas periódicas (`esperar_segundos`) se implementan con intervalos de `100 ms` mediante `nanosleep`, permitiendo que los hilos de eliminación y acceso terminen de inmediato cuando el hilo de creación detecta el fin de la simulación.
+
+5. **Video Demostrativo:**
+*https://youtu.be/JTzcs7viPl0
+
+7. **Sincronización y Cierre Limpio:** Todas las operaciones sobre el disco están protegidas mediante exclusión mutua (`pthread_mutex_t`). Las esperas periódicas (`esperar_segundos`) se implementan con intervalos de `100 ms` mediante `nanosleep`, permitiendo que los hilos de eliminación y acceso terminen de inmediato cuando el hilo de creación detecta el fin de la simulación.
